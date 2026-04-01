@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shoe Scroll Animation - Multi-Phase Reveal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #f5f5f5;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        .scroll-container {
+            height: 500vh;
+            position: relative;
+        }
+
+        .sticky-wrapper {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Base horizontal shoe image (IMAGE-1) */
+        .image-horizontal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+
+        /* Vertical shoe with clip-path (IMAGE-2) */
+        .image-vertical-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%);
+        }
+
+        .image-vertical {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(8);
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform-origin: center center;
+        }
+
+        /* Grid lines container */
+        .grid-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        /* Dashed grid lines - 4 lines forming full-screen rulers */
+        .grid-line-top {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            transform: translateY(-50%);
+            width: 100%;
+            height: 2px;
+            background: transparent;
+        }
+
+        .grid-line-top::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(to right, white 50%, transparent 50%);
+            background-size: 20px 2px;
+            background-repeat: repeat-x;
+        }
+
+        .grid-line-bottom {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            transform: translateY(-50%);
+            width: 100%;
+            height: 2px;
+            background: transparent;
+        }
+
+        .grid-line-bottom::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(to right, white 50%, transparent 50%);
+            background-size: 20px 2px;
+            background-repeat: repeat-x;
+        }
+
+        .grid-line-left {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 100%;
+            background: transparent;
+        }
+
+        .grid-line-left::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(to bottom, white 50%, transparent 50%);
+            background-size: 2px 20px;
+            background-repeat: repeat-y;
+        }
+
+        .grid-line-right {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 100%;
+            background: transparent;
+        }
+
+        .grid-line-right::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(to bottom, white 50%, transparent 50%);
+            background-size: 2px 20px;
+            background-repeat: repeat-y;
+        }
+
+        /* Corner boxes */
+        .corner-box {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: white;
+            z-index: 4;
+            transform: translate(-50%, -50%);
+        }
+
+        .corner-top-left {
+            top: 50%;
+            left: 50%;
+        }
+
+        .corner-top-right {
+            top: 50%;
+            left: 50%;
+        }
+
+        .corner-bottom-left {
+            top: 50%;
+            left: 50%;
+        }
+
+        .corner-bottom-right {
+            top: 50%;
+            left: 50%;
+        }
+
+        /* Debug info */
+        .debug-info {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px;
+            font-family: monospace;
+            font-size: 12px;
+            z-index: 1000;
+            border-radius: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="scroll-container">
+        <div class="sticky-wrapper">
+            <!-- IMAGE-1: Horizontal shoe (base layer) -->
+            <img src="https://www.permianworld.com/api/media/file/DSC07653-Edit.webp" 
+                 alt="Horizontal Shoe" 
+                 class="image-horizontal">
+            
+            <!-- IMAGE-2: Vertical shoe with clip-path -->
+            <div class="image-vertical-container">
+                <img src="https://www.permianworld.com/api/media/file/DSC07589-Edit.webp" 
+                     alt="Vertical Shoe" 
+                     class="image-vertical">
+            </div>
+
+            <!-- Dashed grid lines forming border -->
+            <div class="grid-lines">
+                <div class="grid-line-top"></div>
+                <div class="grid-line-bottom"></div>
+                <div class="grid-line-left"></div>
+                <div class="grid-line-right"></div>
+            </div>
+
+            <!-- Corner boxes -->
+            <div class="corner-box corner-top-left"></div>
+            <div class="corner-box corner-top-right"></div>
+            <div class="corner-box corner-bottom-left"></div>
+            <div class="corner-box corner-bottom-right"></div>
+        </div>
+    </div>
+
+    <div class="debug-info">
+        <div>Phase: <span id="phase">0</span></div>
+        <div>Progress: <span id="progress">0</span>%</div>
+    </div>
+
+    <!-- GSAP and ScrollTrigger -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Main timeline
+        const tl = gsap.timeline({
+            scrollTrigger: {
+                trigger: ".scroll-container",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 1,
+                // markers: true, // Uncomment for debugging
+                onUpdate: (self) => {
+                    // Debug info
+                    const progress = Math.round(self.progress * 100);
+                    document.getElementById('progress').textContent = progress;
+                    
+                    if (progress < 10) document.getElementById('phase').textContent = '1: Initial';
+                    else if (progress < 30) document.getElementById('phase').textContent = '2: Proportional Expand';
+                    else if (progress < 50) document.getElementById('phase').textContent = '3: X-Axis Expand';
+                    else if (progress < 70) document.getElementById('phase').textContent = '4: Y-Axis Expand';
+                    else if (progress < 95) document.getElementById('phase').textContent = '5: Final Proportional';
+                    else document.getElementById('phase').textContent = '6: Complete';
+                }
+            }
+        });
+
+        // Animation sequence - smooth proportional expansion throughout
+        tl
+            // PHASE 1: Fade in grid (0-5%)
+            .to(".grid-lines", {
+                opacity: 1,
+                duration: 0.3,
+                ease: "power2.inOut"
+            }, 0)
+
+            // PHASE 2: Initial small square appears (5-15%)
+            .to(".image-vertical-container", {
+                clipPath: "polygon(45% 45%, 55% 45%, 55% 55%, 45% 55%)",
+                duration: 0.5,
+                ease: "power2.out"
+            }, 0.3)
+            .to(".grid-line-top", {
+                top: "45%",
+                duration: 0.5,
+                ease: "power2.out"
+            }, 0.3)
+            .to(".grid-line-bottom", {
+                top: "55%",
+                duration: 0.5,
+                ease: "power2.out"
+            }, 0.3)
+            .to(".grid-line-left", {
+                left: "45%",
+                duration: 0.5,
+                ease: "power2.out"
+            }, 0.3)
+            .to(".grid-line-right", {
+                left: "55%",
+                duration: 0.5,
+                ease: "power2.out"
+            }, 0.3)
+            .to(".corner-top-left", {
+                top: "45%",
+                left: "45%",
+                duration: 0.5,
+                ease: "power2.out"
+            }, 0.3)
+            .to(".corner-top-right", {
+                top: "45%",
+                left: "55%",
+                duration: 0.5,
+                ease: "power2.out"
+            }, 0.3)
+            .to(".corner-bottom-left", {
+                top: "55%",
+                left: "45%",
+                duration: 0.5,
+                ease: "power2.out"
+            }, 0.3)
+            .to(".corner-bottom-right", {
+                top: "55%",
+                left: "55%",
+                duration: 0.5,
+                ease: "power2.out"
+            }, 0.3)
+            .to(".image-vertical", {
+                scale: 8,
+                duration: 0.5,
+                ease: "power2.out"
+            }, 0.3)
+
+            // PHASE 3: Continuous proportional expansion to full screen (15-90%)
+            // This creates smooth, even expansion in both X and Y simultaneously
+            .to(".image-vertical-container", {
+                clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
+                duration: 3.5,
+                ease: "power2.inOut"
+            })
+            .to(".grid-line-top", {
+                top: "0%",
+                duration: 3.5,
+                ease: "power2.inOut"
+            }, "<")
+            .to(".grid-line-bottom", {
+                top: "100%",
+                duration: 3.5,
+                ease: "power2.inOut"
+            }, "<")
+            .to(".grid-line-left", {
+                left: "0%",
+                duration: 3.5,
+                ease: "power2.inOut"
+            }, "<")
+            .to(".grid-line-right", {
+                left: "100%",
+                duration: 3.5,
+                ease: "power2.inOut"
+            }, "<")
+            .to(".corner-top-left", {
+                top: "0%",
+                left: "0%",
+                duration: 3.5,
+                ease: "power2.inOut"
+            }, "<")
+            .to(".corner-top-right", {
+                top: "0%",
+                left: "100%",
+                duration: 3.5,
+                ease: "power2.inOut"
+            }, "<")
+            .to(".corner-bottom-left", {
+                top: "100%",
+                left: "0%",
+                duration: 3.5,
+                ease: "power2.inOut"
+            }, "<")
+            .to(".corner-bottom-right", {
+                top: "100%",
+                left: "100%",
+                duration: 3.5,
+                ease: "power2.inOut"
+            }, "<")
+            .to(".image-vertical", {
+                scale: 1,
+                duration: 3.5,
+                ease: "power2.out"
+            }, "<")
+
+            // PHASE 4: Fade out grid lines (90-100%)
+            .to(".grid-lines", {
+                opacity: 0,
+                duration: 0.5,
+                ease: "power2.inOut"
+            })
+            .to([".corner-top-left", ".corner-top-right", ".corner-bottom-left", ".corner-bottom-right"], {
+                opacity: 0,
+                duration: 0.5,
+                ease: "power2.inOut"
+            }, "<");
+
+    </script>
+</body>
+</html>
